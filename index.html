@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD Clientes - Airtable</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="container">
+                <h1 class="title">
+                    <i class="fas fa-users"></i>
+                    Gerenciador de Clientes
+                </h1>
+                <button id="add-client-btn" class="btn-primary">
+                    <i class="fas fa-plus"></i>
+                    Novo Cliente
+                </button>
+            </div>
+        </header>
+
+        <!-- Loading State -->
+        <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Carregando dados...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="error" class="error-state hidden">
+            <div class="error-content">
+                <i class="fas fa-exclamation-triangle"></i>
+                <h3>Ops! Algo deu errado</h3>
+                <p id="error-message">Erro ao carregar os dados</p>
+                <button id="retry-btn" class="btn-secondary">
+                    <i class="fas fa-redo"></i>
+                    Tentar Novamente
+                </button>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty" class="empty-state hidden">
+            <div class="empty-content">
+                <i class="fas fa-user-plus"></i>
+                <h3>Nenhum cliente encontrado</h3>
+                <p>Comece adicionando seu primeiro cliente</p>
+                <button id="add-first-client-btn" class="btn-primary">
+                    <i class="fas fa-plus"></i>
+                    Adicionar Cliente
+                </button>
+            </div>
+        </div>
+
+        <!-- Configuration Banner -->
+        <div id="config-banner" class="config-banner hidden">
+            <div class="container">
+                <div class="banner-content">
+                    <div class="banner-icon">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <div class="banner-text">
+                        <strong>Configure seu Airtable:</strong>
+                        <span>Para usar dados reais, configure seu Base ID e clique em "Alternar API"</span>
+                    </div>
+                    <button id="close-banner" class="banner-close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content" id="main-content">
+            <div class="container">
+                <!-- Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card animate-fade-in">
+                        <div class="stat-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number" id="total-clients">0</div>
+                            <div class="stat-label">Total de Clientes</div>
+                        </div>
+                    </div>
+                    <div class="stat-card animate-fade-in" style="animation-delay: 0.1s;">
+                        <div class="stat-icon api-status">
+                            <i class="fas fa-wifi" id="api-status-icon"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number" id="api-status-text">Simulado</div>
+                            <div class="stat-label">Status da API</div>
+                        </div>
+                    </div>
+                    <div class="stat-card animate-fade-in" style="animation-delay: 0.2s;">
+                        <div class="stat-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number" id="last-sync">Agora</div>
+                            <div class="stat-label">Última Sincronização</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search and Filters -->
+                <div class="search-section">
+                    <div class="search-filters">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="search-input" placeholder="Buscar clientes por nome ou email...">
+                            <button id="clear-search" class="clear-search hidden" title="Limpar busca">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="action-buttons">
+                            <button id="toggle-api-btn" class="btn-secondary animate-pulse" title="Alternar entre API real e simulada">
+                                <i class="fas fa-exchange-alt"></i>
+                                Alternar API
+                            </button>
+                            <button id="refresh-btn" class="btn-secondary" title="Atualizar dados">
+                                <i class="fas fa-sync-alt"></i>
+                                Atualizar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clients Grid -->
+                <div class="clients-grid" id="clients-grid">
+                    <!-- Cards will be inserted here dynamically -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Modal for Adding/Editing Client -->
+        <div id="modal" class="modal hidden">
+            <div class="modal-overlay" id="modal-overlay"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modal-title">Novo Cliente</h2>
+                    <button id="close-modal" class="close-btn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form id="client-form" class="client-form">
+                    <div class="form-group">
+                        <label for="nome">Nome Completo *</label>
+                        <input type="text" id="nome" name="nome" required>
+                        <span class="error-text" id="nome-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">E-mail *</label>
+                        <input type="email" id="email" name="email" required>
+                        <span class="error-text" id="email-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="telefone">Telefone</label>
+                        <input type="tel" id="telefone" name="telefone" placeholder="(11) 99999-9999">
+                        <span class="error-text" id="telefone-error"></span>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" id="cancel-btn" class="btn-secondary">
+                            Cancelar
+                        </button>
+                        <button type="submit" id="submit-btn" class="btn-primary">
+                            <i class="fas fa-save"></i>
+                            Salvar Cliente
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
